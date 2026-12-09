@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}PhishGuard - Inbox scan{% endblock %}
+{% block head %}{% raw %}<style>
+.page{max-width:1280px;margin:0 auto;padding:26px 32px 48px}
+.top-row{display:grid;grid-template-columns:repeat(4,1fr) 1.7fr;gap:12px;margin-bottom:20px}
+.stat{padding:16px 18px;cursor:pointer;transition:border-color .12s,transform .12s;text-align:left;font-family:var(--sans);color:var(--text);width:100%}
+.stat:hover{border-color:var(--line-2);transform:translateY(-1px)}
+.stat.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.stat b{display:block;font-family:var(--mono);font-size:30px;font-weight:500;line-height:1}
+.stat span{font-size:12px;color:var(--low);display:flex;align-items:center;gap:7px;margin-top:8px}
+.stat i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.protect{padding:16px 18px;display:flex;flex-direction:column;gap:10px;justify-content:space-between}
+.protect-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.protect strong{font-size:14px}
+.protect small{display:block;font-size:12px;color:var(--low);line-height:1.45}
+.switch{position:relative;width:44px;height:25px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface-2);cursor:pointer;flex-shrink:0;transition:background .15s,border-color .15s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:var(--mid);transition:transform .18s,background .15s}
+.switch[aria-checked=true]{background:var(--safe-bg);border-color:var(--safe-line)}
+.switch[aria-checked=true]::after{transform:translateX(19px);background:var(--safe)}
+.protect-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner{display:none;margin-bottom:16px;padding:12px 16px;border-radius:10px;font-size:13px}
+.banner.show{display:block}
+.banner.err{background:var(--danger-bg);border:1px solid var(--danger-line);color:var(--danger)}
+.banner.ok{background:var(--safe-bg);border:1px solid var(--safe-line);color:var(--safe)}
+.split{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}
+.list{overflow:hidden;display:flex;flex-direction:column;max-height:calc(100vh - 250px);min-height:420px}
+.search{padding:12px;border-bottom:1px solid var(--line)}
+.search input{width:100%;font-family:var(--sans);font-size:13px;color:var(--text);background:var(--surface-2);border:1px solid var(--line-2);border-radius:8px;padding:8px 11px;outline:none}
+.search input:focus{border-color:var(--accent)}
+.items{overflow-y:auto;flex:1}
+.item{display:flex;gap:12px;padding:13px 14px 13px 0;border-bottom:1px solid var(--line);cursor:pointer;transition:background .1s}
+.item:hover,.item.sel{background:var(--surface-2)}
+.item .bar{width:3px;border-radius:0 3px 3px 0;flex-shrink:0;margin:2px 0}
+.item .bar.safe{background:var(--safe)}.item .bar.suspicious{background:var(--warn)}.item .bar.phishing{background:var(--danger)}
+.item .m{flex:1;min-width:0}
+.item .from{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .subj{font-size:12px;color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .snip{font-size:11px;color:var(--low);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.item .meta{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
+.pill{font-family:var(--mono);font-size:11px;font-weight:500;padding:2px 8px;border-radius:999px}
+.pill.safe{background:var(--safe-bg);color:var(--safe)}.pill.suspicious{background:var(--warn-bg);color:var(--warn)}.pill.phishing{background:var(--danger-bg);color:var(--danger)}
+.clip{font-size:10px;color:var(--warn);font-family:var(--mono)}
+.skel{height:64px;margin:0;border-bottom:1px solid var(--line);background:linear-gradient(90deg,transparent,var(--surface-2),transparent);background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
+.detail{padding:30px;min-height:420px}
+.d-head{margin-bottom:22px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.d-subj{font-size:22px;font-weight:700;letter-spacing:-.025em;line-height:1.2;margin-bottom:8px;overflow-wrap:anywhere}
+.d-meta{font-size:12px;color:var(--mid);display:flex;flex-direction:column;gap:2px}
+.att{margin:-6px 0 20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--mid)}
+.att span.f{font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line-2)}
+.lbl{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:6px;margin-left:6px;background:var(--accent-bg);color:var(--accent)}
+.empty{min-height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--low);font-size:14px;gap:10px}
+.kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line-2);border-radius:5px;padding:1px 6px;color:var(--mid)}
+@media (max-width:1000px){.top-row{grid-template-columns:1fr 1fr}.protect{grid-column:1/-1}.split{grid-template-columns:1fr}.list{max-height:420px}.page{padding:18px 16px 40px}}
+</style>{% endraw %}{% endblock %}
+
+{% block nav %}
+  <div class="user">{% if user.picture %}<img src="{{ user.picture }}" alt="" referrerpolicy="no-referrer">{% endif %}<span>{{ user.email }}</span></div>
+  <a class="btn btn-ghost btn-sm" href="/">Manual scan</a>
+  <a class="btn btn-ghost btn-sm" href="/logout">Sign out</a>
+{% endblock %}
+
+{% block content %}
+<main class="page">
+  <div class="banner" id="banner"></div>
+
+  <section class="top-row">
+    <button class="card stat on" data-f="all"><b id="nAll">-</b><span><i style="background:var(--accent)"></i>Scanned</span></button>
+    <button class="card stat" data-f="Phishing"><b id="nPhish" style="color:var(--danger)">-</b><span><i style="background:var(--danger)"></i>Phishing</span></button>
+    <button class="card stat" data-f="Suspicious"><b id="nSusp" style="color:var(--warn)">-</b><span><i style="background:var(--warn)"></i>Suspicious</span></button>
+    <button class="card stat" data-f="Safe"><b id="nSafe" style="color:var(--safe)">-</b><span><i style="background:var(--safe)"></i>Safe</span></button>
+    <div class="card protect">
+      <div class="protect-top">
+        <div><strong>Auto-protect</strong>
+          <small id="pStatus">Off. Turn on to label threats in Gmail automatically.</small></div>
+        <button class="switch" id="sw" role="switch" aria-checked="false" aria-label="Auto-protect"></button>
+      </div>
+      <div class="protect-actions">
+        <button class="btn btn-primary btn-sm" id="labelBtn"><span class="spin" id="labelSpin"></span>Scan &amp; label in Gmail</button>
+        <small>Adds <span class="lbl" style="margin:0">PhishGuard/Phishing</span> labels</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="split">
+    <div class="card list">
+      <div class="search"><input id="q" type="search" placeholder="Search sender or subject..." aria-label="Search"></div>
+      <div class="items" id="items"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+    </div>
+    <div class="card detail" id="detail">
+      <div class="empty">
+        <div>Select an email to see its full threat analysis.</div>
+        <div><span class="kbd">J</span> / <span class="kbd">K</span> to move between emails</div>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}<script>var AUTO_OK = {{ 'true' if autoprotect else 'false' }};</script>{% raw %}<script>
+var $ = function(id){return document.getElementById(id);};
+var emails = [], filter = 'all', query = '', selected = -1, view = [];
+
+function senderName(s){var m=(s||'').match(/^\s*"?([^"<]+?)"?\s*</);return m?m[1].trim():(s||'Unknown').split('@')[0];}
+function banner(msg, kind){var b=$('banner');b.className='banner show '+kind;b.textContent=msg;}
+
+async function loadInbox(){
+  try{
+    var res = await fetch('/api/inbox');
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    emails = await res.json();
+    if(emails.error) throw new Error(emails.error);
+    updateCounts(); renderList();
+  }catch(e){
+    $('items').innerHTML='<div class="empty" style="min-height:200px;color:var(--danger)">Could not load your inbox.<br>Try signing out and in again.</div>';
+  }
+}
+function updateCounts(){
+  var c={Phishing:0,Suspicious:0,Safe:0};
+  emails.forEach(function(e){c[e.classification]++;});
+  $('nAll').textContent=emails.length;$('nPhish').textContent=c.Phishing;$('nSusp').textContent=c.Suspicious;$('nSafe').textContent=c.Safe;
+}
+function renderList(){
+  var q=query.toLowerCase();
+  view = emails.filter(function(e){
+    return (filter==='all'||e.classification===filter) && (!q || (e.subject+' '+e.sender).toLowerCase().indexOf(q)>-1);
+  });
+  if(!view.length){$('items').innerHTML='<div class="empty" style="min-height:200px">No emails match.</div>';return;}
+  $('items').innerHTML = view.map(function(e,i){
+    var cls=e.classification.toLowerCase();
+    return '<div class="item'+(i===selected?' sel':'')+'" data-i="'+i+'">'+
+      '<div class="bar '+cls+'"></div>'+
+      '<div class="m"><div class="from">'+esc(senderName(e.sender))+'</div>'+
+      '<div class="subj">'+esc(e.subject)+'</div><div class="snip">'+esc(e.snippet)+'</div></div>'+
+      '<div class="meta"><span class="pill '+cls+'">'+e.score+'</span>'+(e.attachments&&e.attachments.length?'<span class="clip">&#128206; '+e.attachments.length+'</span>':'')+'</div></div>';
+  }).join('');
+  document.querySelectorAll('.item').forEach(function(el){
+    el.addEventListener('click',function(){select(parseInt(el.getAttribute('data-i'),10));});
+  });
+}
+function select(i){
+  if(i<0||i>=view.length)return;
+  selected=i;
+  document.querySelectorAll('.item').forEach(function(el){el.classList.toggle('sel',parseInt(el.getAttribute('data-i'),10)===i);});
+  var sel=document.querySelector('.item.sel'); if(sel) sel.scrollIntoView({block:'nearest'});
+  var d=view[i];
+  var labels=(d.label_ids||[]).length?'':'';
+  var att=(d.attachments&&d.attachments.length)?'<div class="att"><span>Attachments:</span>'+d.attachments.map(function(a){return '<span class="f">'+esc(a)+'</span>';}).join('')+'</div>':'';
+  $('detail').innerHTML='<div class="d-head"><div class="d-subj">'+esc(d.subject)+'</div>'+
+    '<div class="d-meta"><span>From: '+esc(d.sender)+'</span><span>'+esc(d.date)+'</span></div></div>'+att+verdictHTML(d);
+  animateGauges($('detail'));
+}
+document.querySelectorAll('.stat').forEach(function(b){
+  b.addEventListener('click',function(){
+    filter=b.getAttribute('data-f');selected=-1;
+    document.querySelectorAll('.stat').forEach(function(x){x.classList.toggle('on',x===b);});
+    renderList();
+  });
+});
+$('q').addEventListener('input',function(){query=this.value;selected=-1;renderList();});
+document.addEventListener('keydown',function(e){
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='j')select(Math.min(selected+1,view.length-1));
+  if(e.key==='k')select(Math.max(selected-1,0));
+});
+
+/* scan & label */
+$('labelBtn').addEventListener('click',async function(){
+  var btn=this;btn.disabled=true;$('labelSpin').style.display='inline-block';
+  try{
+    var res=await fetch('/api/scan-label',{method:'POST'});
+    var d=await res.json();
+    if(!res.ok){
+      banner(d.error==='needs_reauth'?'PhishGuard needs permission to add labels. Sign out, then sign in again and tick the permission box.':'Scan failed: '+(d.message||d.error),'err');
+    }else{
+      var n=d.newly_labelled.length;
+      banner('Scanned '+d.scanned+' emails: '+d.phishing+' phishing, '+d.suspicious+' suspicious. '+(n?n+' newly labelled in Gmail.':'Nothing new to label.')+' Open Gmail to see the PhishGuard labels.','ok');
+      loadInbox();
+    }
+  }catch(e){banner('Scan failed. Check the terminal for details.','err');}
+  finally{btn.disabled=false;$('labelSpin').style.display='none';}
+});
+
+/* auto-protect */
+function showProtect(s){
+  if(!AUTO_OK){$('sw').setAttribute('aria-checked','false');$('sw').disabled=true;$('sw').style.opacity='.4';$('sw').style.cursor='not-allowed';$('pStatus').textContent='Not available on this hosted version (needs an always-running server). Use Scan & label, or run locally.';return;}
+  $('sw').setAttribute('aria-checked',s.enabled?'true':'false');
+  var t;
+  if(!s.enabled) t='Off. Turn on to label threats in Gmail automatically.';
+  else{
+    t='On. Re-scanning every '+Math.round(s.interval/60*10)/10+' min while this app is running.';
+    if(s.last_run) t+=' Last scan '+s.last_run+(s.last_result?' ('+s.last_result.scanned+' new emails, '+s.last_result.newly_labelled.length+' labelled)':'')+'.';
+    if(s.last_error) t+=' Error: '+s.last_error.slice(0,80);
+  }
+  $('pStatus').textContent=t;
+}
+async function protectStatus(){try{var r=await fetch('/api/autoprotect');if(r.ok)showProtect(await r.json());}catch(e){}}
+$('sw').addEventListener('click',async function(){
+  var on=this.getAttribute('aria-checked')!=='true';
+  var r=await fetch('/api/autoprotect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:on})});
+  if(r.ok)showProtect(await r.json());
+});
+loadInbox();protectStatus();setInterval(protectStatus,15000);
+</script>{% endraw %}{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}PhishGuard - Email Threat Detector{% endblock %}
+{% block head %}{% raw %}<style>
+.hero{max-width:1180px;margin:0 auto;padding:64px 32px 36px;display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.hero h1{font-size:clamp(34px,5vw,56px);font-weight:700;letter-spacing:-.045em;line-height:1.04;margin:10px 0 18px}
+.hero h1 em{font-style:normal;color:var(--danger)}
+.hero p.lead{font-size:17px;color:var(--mid);max-width:46ch;margin-bottom:28px}
+.cta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.fine{font-size:12px;color:var(--low);margin-top:14px;max-width:52ch}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.stat{background:var(--surface);padding:20px 18px}
+.stat b{display:block;font-family:var(--mono);font-size:30px;font-weight:500;line-height:1;margin-bottom:6px}
+.stat span{font-size:12px;color:var(--low)}
+.feat{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:6px}
+.feat div{padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13px;color:var(--mid)}
+.feat strong{display:block;color:var(--text);font-size:13px;margin-bottom:4px}
+.workspace{max-width:1180px;margin:10px auto 64px;padding:0 32px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.panel{padding:28px}
+.panel h2{font-size:20px;letter-spacing:-.02em;margin:6px 0 4px}
+.panel .sub{font-size:13px;color:var(--mid);margin-bottom:18px}
+.samples{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.samples small{font-size:12px;color:var(--low)}
+.actions{display:flex;gap:10px;margin-top:4px}
+.empty{min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--low);font-size:14px;gap:12px}
+.empty svg{width:54px;height:54px;opacity:.4}
+@media (max-width:900px){.hero,.workspace{grid-template-columns:1fr;padding-left:16px;padding-right:16px}.feat{grid-template-columns:1fr 1fr}}
+</style>{% endraw %}{% endblock %}
+
+{% block nav %}
+  {% if user %}
+    <div class="user">{% if user.picture %}<img src="{{ user.picture }}" alt="" referrerpolicy="no-referrer">{% endif %}<span>{{ user.email }}</span></div>
+    <a class="btn btn-ghost btn-sm" href="/inbox">Inbox</a>
+    <a class="btn btn-ghost btn-sm" href="/logout">Sign out</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="eyebrow">Rule-based phishing detection</span>
+    <h1>Is this email trying to <em>trick</em> you?</h1>
+    <p class="lead">PhishGuard checks every email against 8 detection rules, scores the risk, and explains exactly why. It can also tag dangerous emails right inside your Gmail.</p>
+    <div class="cta">
+      {% if user %}
+        <a class="btn btn-primary" href="/inbox">Open my inbox scan &rarr;</a>
+      {% else %}
+        <a class="btn btn-primary" href="/login">
+          <svg width="17" height="17" viewBox="0 0 48 48"><path fill="currentColor" d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg>
+          Sign in with Google
+        </a>
+      {% endif %}
+      <a class="btn btn-ghost" href="#try">Try it on a pasted email</a>
+    </div>
+    <p class="fine">Signing in lets PhishGuard read your inbox and add labels. The app never sends, deletes or edits email (Google words this permission broadly, so you can check the code).</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>8</b><span>Detection rules</span></div>
+    <div class="stat"><b>24</b><span>Max risk score</span></div>
+    <div class="stat"><b>3</b><span>Threat levels</span></div>
+  </div>
+  <div class="feat">
+    <div><strong>Content</strong>Urgency, sensitive-info requests, generic greetings</div>
+    <div><strong>Links</strong>Mismatched text, bad domains, disguised URLs</div>
+    <div><strong>Sender</strong>Look-alike domains, brand impersonation, DMARC</div>
+    <div><strong>Attachments</strong>Executables, disguised .pdf.exe, macro files</div>
+  </div>
+</section>
+
+<section class="workspace" id="try">
+  <div class="card panel">
+    <span class="eyebrow">Manual analysis</span>
+    <h2>Paste an email</h2>
+    <p class="sub">Works without signing in. Add the sender and any attachment names for a fuller check.</p>
+    <div class="samples">
+      <small>Try a sample:</small>
+      <button class="chip c-danger" data-s="phishing">Phishing</button>
+      <button class="chip c-warn" data-s="attach">Risky attachment</button>
+      <button class="chip c-warn" data-s="suspicious">Suspicious</button>
+      <button class="chip c-safe" data-s="safe">Safe</button>
+    </div>
+    <div class="field"><label for="sender">From (optional)</label><input id="sender" type="text" placeholder="PayPal Security <alert@paypa1-secure.xyz>"></div>
+    <div class="field"><label for="subject">Subject</label><input id="subject" type="text" placeholder="Urgent: Your account will be suspended"></div>
+    <div class="field"><label for="body">Body</label><textarea id="body" placeholder="Paste the email text (or HTML) here..."></textarea></div>
+    <div class="field"><label for="att">Attachment file names (optional, comma separated)</label><input id="att" type="text" placeholder="invoice_8821.pdf.exe, photo.jpg"></div>
+    <div class="actions">
+      <button class="btn btn-primary" id="go"><span class="spin" id="spin"></span>Analyse email</button>
+      <button class="btn btn-ghost" id="clear">Clear</button>
+    </div>
+  </div>
+  <div class="card panel" id="out">
+    <div class="empty">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M16 3 5 7v8c0 7 4.6 11.6 11 14 6.4-2.4 11-7 11-14V7L16 3Z"/><path d="m11 16 3.6 3.6L21.5 12" stroke-linecap="round"/></svg>
+      Your result appears here after you analyse an email.
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}{% raw %}<script>
+var SAMPLES = {
+  phishing: {sender:'PayPal Security <alert@paypa1-secure.xyz>', subject:'Urgent: Your Account Will Be Suspended',
+    body:'Dear Customer,\n\nWe have detected unauthorized access on your account. Immediate action required within 24 hours or your account will be permanently locked.\n\nConfirm your password and credit card at:\n<a href="http://paypal-secure-verify.xyz-login.net/confirm">paypal.com</a>\n\nPayPal Security Team', att:''},
+  attach: {sender:'Accounts <accounts.dept.office@gmail.com>', subject:'Invoice 8821 attached',
+    body:'Hi,\n\nPlease find the invoice attached. Kindly open it today.\n\nThanks', att:'invoice_8821.pdf.exe'},
+  suspicious: {sender:'', subject:'Action Required: Update Your Information',
+    body:'Dear Customer,\n\nWe noticed some unusual activity on your account. Please confirm your information is up to date.\n\nRegards, Support Team', att:''},
+  safe: {sender:'MyBank <statements@mybank.com>', subject:'Your October statement is ready',
+    body:'Hi Sarah,\n\nYour October statement is ready at mybank.com.\n\nKind regards, MyBank Customer Services', att:'statement_oct.pdf'}
+};
+var $ = function(id){return document.getElementById(id);};
+var emptyHTML = $('out').innerHTML;
+
+document.querySelectorAll('[data-s]').forEach(function(b){
+  b.addEventListener('click', function(){
+    var s = SAMPLES[b.getAttribute('data-s')];
+    $('sender').value = s.sender; $('subject').value = s.subject; $('body').value = s.body; $('att').value = s.att;
+    $('out').innerHTML = emptyHTML;
+  });
+});
+$('clear').addEventListener('click', function(){
+  ['sender','subject','body','att'].forEach(function(i){$(i).value='';});
+  $('out').innerHTML = emptyHTML;
+});
+$('go').addEventListener('click', async function(){
+  var payload = {sender:$('sender').value.trim(), subject:$('subject').value.trim(), body:$('body').value.trim(), attachments:$('att').value.trim()};
+  if (!payload.subject && !payload.body) { $('subject').focus(); return; }
+  var btn = $('go'); btn.disabled = true; $('spin').style.display = 'inline-block';
+  try {
+    var res = await fetch('/analyse', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    var data = await res.json();
+    $('out').innerHTML = verdictHTML(data);
+    animateGauges($('out'));
+    if (window.innerWidth < 900) $('out').scrollIntoView({behavior:'smooth', block:'start'});
+  } catch(e) {
+    $('out').innerHTML = '<div class="empty">Something went wrong. Please try again.</div>';
+  } finally { btn.disabled = false; $('spin').style.display = 'none'; }
+});
+</script>{% endraw %}{% endblock %}
